@@ -207,6 +207,8 @@ tokenize(B, S = #decoder{offset = O}) ->
             tokenize_doctype(B, ?ADV_COL(S, 9));
         <<_:O/binary, "<![CDATA[", _/binary>> ->
             tokenize_cdata(B, ?ADV_COL(S, 9));
+        <<_:O/binary, "<!", _/binary>> ->
+            tokenize_bogus_comment(B, ?ADV_COL(S, 2));
         <<_:O/binary, "<?php", _/binary>> ->
             {Body, S1} = raw_qgt(B, ?ADV_COL(S, 2)),
             {{pi, Body, []}, S1};
@@ -827,6 +829,21 @@ tokenize_comment(Bin, S = #decoder{offset = O}, Start) ->
             {{comment, Raw}, ?ADV_COL(S, 3)};
         <<_:O/binary, C, _/binary>> ->
             tokenize_comment(Bin, ?INC_CHAR(S, C), Start);
+        <<_:Start/binary, Raw/binary>> ->
+            {{comment, Raw}, S}
+    end.
+
+tokenize_bogus_comment(Bin, S = #decoder{offset = O}) ->
+    tokenize_bogus_comment(Bin, S, O).
+
+tokenize_bogus_comment(Bin, S = #decoder{offset = O}, Start) ->
+    case Bin of
+        <<_:O/binary, $>, _/binary>> ->
+            Len = O - Start,
+            <<_:Start/binary, Raw:Len/binary, _/binary>> = Bin,
+            {{comment, Raw}, ?INC_COL(S)};
+        <<_:O/binary, C, _/binary>> ->
+            tokenize_bogus_comment(Bin, ?INC_CHAR(S, C), Start);
         <<_:Start/binary, Raw/binary>> ->
             {{comment, Raw}, S}
     end.
