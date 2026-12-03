@@ -25,7 +25,7 @@ Rules.
 \:{NOT}\(                            : {token, {pseudo_not, TokenLine}}.
 \:{HAS}\(                            : {token, {pseudo_has, TokenLine}}.
 \:{IDENTIFIER}                       : {token, {pseudo, TokenLine, tail(TokenChars)}}.
-\({W}*(\+|-)?{INT}{W}*\)               : {token, {pseudo_class_int, TokenLine, list_to_integer(string:trim(remove_wrapper(TokenChars)))}}.
+\({W}*(\+|-)?{INT}{W}*\)             : {token, {pseudo_class_int, TokenLine, list_to_integer(string:trim(remove_wrapper(TokenChars)))}}.
 \({W}*{ODD}{W}*\)                    : {token, {pseudo_class_odd, TokenLine}}.
 \({W}*{EVEN}{W}*\)                   : {token, {pseudo_class_even, TokenLine}}.
 \({W}*{PSEUDO_PATT}{W}*\)            : {token, {pseudo_class_pattern, TokenLine, remove_wrapper(TokenChars)}}.
