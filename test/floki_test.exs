@@ -2681,6 +2681,31 @@ defmodule FlokiTest do
     end
   end
 
+  @tag only_parser: Mochiweb
+  test "parses markup declarations as bogus comments with mochiweb" do
+    assert Floki.parse_fragment("a<![endif]-->b") == {:ok, ["a", {:comment, "[endif]--"}, "b"]}
+    assert Floki.parse_fragment("a<!foo>b") == {:ok, ["a", {:comment, "foo"}, "b"]}
+
+    html = """
+    <!--[if mso | IE]>
+      <div>
+        <!-- nested comment -->
+      </div>
+    <![endif]-->
+    After
+    """
+
+    assert {:ok, parsed} = Floki.parse_fragment(html)
+
+    assert parsed == [
+             {:comment, "[if mso | IE]>\n  <div>\n    <!-- nested comment "},
+             {:comment, "[endif]--"},
+             "\nAfter\n"
+           ]
+
+    refute Floki.raw_html(parsed) =~ "&lt;"
+  end
+
   defp html_body(body) do
     ["<html><head></head><body>", body, "</body></html>"]
   end
