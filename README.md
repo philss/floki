@@ -291,6 +291,17 @@ See https://hexdocs.pm/logger/Logger.html#module-compile-configuration for detai
 
 - [@arasatasaygin](https://github.com/arasatasaygin) for Floki's logo from the [Open Logos project](http://openlogos.org/).
 
+## Sponsors
+
+Floki is currently sponsored by [Byteful](https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=floki_github_sponsorship).
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools.
+Use code `FLOKI10` for 10% off in residential proxies.
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=floki_github_sponsorship">
+    <img src="assets/images/sponsors/byteful-floki.png" width="500" alt="Byteful sponsor">
+</a>
+
 ## License
 
 Copyright (c) 2014 Philip Sampaio Silva
