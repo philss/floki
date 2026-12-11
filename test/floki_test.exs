@@ -1504,6 +1504,13 @@ defmodule FlokiTest do
     assert_find(html, "a.link:not([style*=crazy], .bin):not(.baz)", [foo_match])
   end
 
+  test "not pseudo-class with a combinator in a list of selectors" do
+    html = document!(html_body(~s(<a class="foo">A foo</a><b>A bar</b>)))
+
+    assert Floki.find(html, "a:not(>a,b") == [{"a", [{"class", "foo"}], ["A foo"]}]
+    assert Floki.find(html, "a:not(.foo > b, .foo)") == [{"a", [{"class", "foo"}], ["A foo"]}]
+  end
+
   test "contains pseudo-class" do
     doc = document!(html_body(~s(<p>One</p><p>Two</p><div>nothing<b>42</b></div>)))
 
