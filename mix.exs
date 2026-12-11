@@ -48,6 +48,7 @@ defmodule Floki.Mixfile do
       {:benchee, "~> 1.5.0", only: :dev},
       {:benchee_html, "~> 1.0", only: :dev},
       {:credo, ">= 0.0.0", only: [:dev, :test]},
+      {:ex_fuzz, "~> 0.2.1", only: [:dev, :test]},
       {:dialyxir, "~> 1.0", only: [:dev], runtime: false},
       {:html5ever, ">= 0.8.0", optional: true, only: [:dev, :test]},
       {:fast_html, ">= 0.0.0", optional: true, only: [:dev, :test]}

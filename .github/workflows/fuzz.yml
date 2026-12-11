@@ -1,0 +1,90 @@
+name: Fuzz
+
+on:
+  schedule:
+    # Twice a week.
+    - cron: "0 0 * * 0,3"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to fuzz each test
+        type: number
+        default: 30
+
+env:
+  MINUTES: ${{ inputs.minutes || 30 }}
+
+jobs:
+  fuzz:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+
+    env:
+      MIX_ENV: test
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: find/2
+            test: test/floki/fuzz_test.exs:fuzz find/2 never crashes
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Restore corpus
+        uses: actions/cache/restore@v6
+        with:
+          path: _build/ex_fuzz/corpus
+          key: fuzz-${{ matrix.name }}-${{ github.run_id }}
+          restore-keys: fuzz-${{ matrix.name }}-
+
+      - name: Fuzz
+        id: fuzz
+        shell: bash
+        env:
+          TEST: ${{ matrix.test }}
+        run: mix fuzz "$TEST" --max-time $((MINUTES * 60 * 1000)) | tee fuzz.log
+
+      - name: Save corpus
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: _build/ex_fuzz/corpus
+          key: fuzz-${{ matrix.name }}-${{ github.run_id }}
+
+      - name: Write report
+        if: failure() && steps.fuzz.conclusion == 'failure'
+        run: |
+          {
+            echo '```text'
+            sed -n '/^  1) /,$p' fuzz.log | head -c 60000
+            echo '```'
+            echo
+            echo "Ref: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > report.md
+
+      - name: Open pull request
+        if: failure() && steps.fuzz.conclusion == 'failure'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: fuzz/${{ matrix.name }}
+          add-paths: test/fixtures/fuzz
+          commit-message: "test: add failing fixture for ${{ matrix.name }}"
+          title: "test: add failing fixture for ${{ matrix.name }}"
+          body-path: report.md
+          sign-commits: true
