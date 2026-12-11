@@ -972,6 +972,14 @@ defmodule FlokiTest do
     ])
   end
 
+  test "find does not match attribute selectors with a value but no operator" do
+    html = document!(html_body(~s(<a href="/x" class="js-cool">Link</a>)))
+
+    for selector <- ["[''", "['']", "a['/x']", "[href '/x']"] do
+      assert Floki.find(html, selector) == []
+    end
+  end
+
   # Floki.find/2 - Selector with descendant combinator
 
   test "get elements descending the parent" do
