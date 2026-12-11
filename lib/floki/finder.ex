@@ -108,7 +108,8 @@ defmodule Floki.Finder do
        when name in ["checked", "disabled"],
        do: traverse_html_tuples?(rest)
 
-  defp traverse_html_tuples?([%PseudoClass{name: "not", value: value} | rest]) do
+  defp traverse_html_tuples?([%PseudoClass{name: "not", value: value} | rest])
+       when is_list(value) do
     Enum.all?(value, &traverse_html_tuples?(&1)) and traverse_html_tuples?(rest)
   end
 

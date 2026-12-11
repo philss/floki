@@ -152,6 +152,13 @@ defmodule Floki.Selector.Parser do
     {%{selector | combinator: combinator}, remaining_tokens}
   end
 
+  # A stray attribute operator outside of `[...]`, like in the selector `=`.
+  defp do_parse([{match_type, _} | t], selector) when match_type in @attr_match_types do
+    Logger.debug(fn -> "Unexpected attribute operator #{inspect(match_type)}. Ignoring." end)
+
+    do_parse(t, selector)
+  end
+
   defp do_parse([{:unknown, _, unknown} | t], selector) do
     Logger.debug(fn -> "Unknown token #{inspect(unknown)}. Ignoring." end)
 

@@ -233,7 +233,8 @@ defmodule Floki.Selector do
     PseudoClass.match_nth_last_of_type?(tree, html_node, pseudo_class)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "not"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "not", value: value}, tree)
+       when is_list(value) do
     Enum.all?(pseudo_class.value, &(!Selector.match?(html_node, &1, tree)))
   end
 
@@ -258,7 +259,8 @@ defmodule Floki.Selector do
     PseudoClass.match_root?(html_node, tree)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "has"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "has", value: value}, tree)
+       when is_list(value) do
     PseudoClass.match_has?(tree, html_node, pseudo_class)
   end
 
