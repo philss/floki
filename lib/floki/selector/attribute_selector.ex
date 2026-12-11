@@ -51,6 +51,12 @@ defmodule Floki.Selector.AttributeSelector do
     attribute_present?(s.attribute, attributes)
   end
 
+  # An operator without a value (e.g. `[href^=]`) is an invalid selector, so it matches nothing.
+  def match?(_attributes, %AttributeSelector{match_type: match_type, value: nil})
+      when not is_nil(match_type) do
+    false
+  end
+
   # Case-insensitive matches
 
   def match?(attributes, s = %AttributeSelector{match_type: :equal, flag: "i"}) do

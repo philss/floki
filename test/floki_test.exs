@@ -1534,6 +1534,13 @@ defmodule FlokiTest do
     assert_find(html, ":fl-contains(' podcast')", expected)
   end
 
+  test "fl-contains and fl-icontains without an argument match nothing" do
+    html = document!(html_body("<p>Two</p>"))
+
+    assert Floki.find(html, ":fl-contains") == []
+    assert Floki.find(html, ":fl-icontains") == []
+  end
+
   test "checked pseudo-class" do
     html =
       document!(
@@ -2349,6 +2356,17 @@ defmodule FlokiTest do
     """
 
     assert_find(document!(html), ".text", [{"div", [{"class", "text"}], ["test"]}])
+  end
+
+  test "find/2 does not crash on malformed selectors" do
+    {:ok, doc} = Floki.parse_document(~s(<a href="x" class="y">hi</a>))
+
+    assert Floki.find(doc, "=") == []
+    assert Floki.find(doc, "a[href^=]") == []
+    assert Floki.find(doc, "a[href='x'][class$=]") == []
+    assert Floki.find(doc, ":not") == []
+    assert Floki.find(doc, ":has") == []
+    assert Floki.find(doc, "a:not") == []
   end
 
   test "finding doesn't fail when body includes xml version prefix" do
