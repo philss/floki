@@ -761,6 +761,34 @@ defmodule FlokiTest do
     ])
   end
 
+  test "find elements with escaped characters in selectors" do
+    html =
+      document!(
+        html_body("""
+        <div id="normalize/2"></div>
+        <div id="a:b"></div>
+        <div id="123"></div>
+        <p class="w-1/2"></p>
+        <p class="x.y"></p>
+        """)
+      )
+
+    assert_find(html, "#normalize\\/2", [{"div", [{"id", "normalize/2"}], []}])
+    assert_find(html, "[id=normalize\\/2]", [{"div", [{"id", "normalize/2"}], []}])
+    assert_find(html, "#a\\:b", [{"div", [{"id", "a:b"}], []}])
+    assert_find(html, "#\\31 23", [{"div", [{"id", "123"}], []}])
+    assert_find(html, ".w-1\\/2", [{"p", [{"class", "w-1/2"}], []}])
+    assert_find(html, ".x\\.y", [{"p", [{"class", "x.y"}], []}])
+  end
+
+  test "find elements by ids escaped with css_escape/1" do
+    for id <- ["normalize/2", "123", "-1", "-", "a b", "a.b:c", "x>y", "50%", "a\\b", "café", "😀"] do
+      html = [{"div", [{"id", id}], []}]
+
+      assert_find(html, "#" <> Floki.css_escape(id), html)
+    end
+  end
+
   # Floki.find/2 - Tag name
 
   test "select elements by tag name" do
