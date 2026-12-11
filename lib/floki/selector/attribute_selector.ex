@@ -51,6 +51,9 @@ defmodule Floki.Selector.AttributeSelector do
     attribute_present?(s.attribute, attributes)
   end
 
+  # A value without an operator, like in `['foo']`, is an invalid selector.
+  def match?(_attributes, %AttributeSelector{match_type: nil}), do: false
+
   # Case-insensitive matches
 
   def match?(attributes, s = %AttributeSelector{match_type: :equal, flag: "i"}) do
