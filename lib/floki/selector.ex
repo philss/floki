@@ -246,12 +246,14 @@ defmodule Floki.Selector do
     PseudoClass.match_disabled?(html_node)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-contains"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-contains", value: value}, tree)
+       when is_binary(value) do
     PseudoClass.match_contains?(tree, html_node, pseudo_class)
   end
 
   # Case insensitive contains
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-icontains"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-icontains", value: value}, tree)
+       when is_binary(value) do
     PseudoClass.match_icontains?(tree, html_node, pseudo_class)
   end
 

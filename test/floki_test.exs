@@ -1534,6 +1534,13 @@ defmodule FlokiTest do
     assert_find(html, ":fl-contains(' podcast')", expected)
   end
 
+  test "fl-contains and fl-icontains without an argument match nothing" do
+    html = document!(html_body("<p>Two</p>"))
+
+    assert Floki.find(html, ":fl-contains") == []
+    assert Floki.find(html, ":fl-icontains") == []
+  end
+
   test "checked pseudo-class" do
     html =
       document!(
