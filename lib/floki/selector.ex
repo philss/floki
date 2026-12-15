@@ -233,8 +233,8 @@ defmodule Floki.Selector do
     PseudoClass.match_nth_last_of_type?(tree, html_node, pseudo_class)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "not"}, tree) do
-    Enum.all?(pseudo_class.value, &(!Selector.match?(html_node, &1, tree)))
+  defp pseudo_class_match?(html_node, %{name: "not", value: value}, tree) when is_list(value) do
+    Enum.all?(value, &(!Selector.match?(html_node, &1, tree)))
   end
 
   defp pseudo_class_match?(html_node, %{name: "checked"}, _tree) do
@@ -245,12 +245,14 @@ defmodule Floki.Selector do
     PseudoClass.match_disabled?(html_node)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-contains"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-contains", value: value}, tree)
+       when is_binary(value) do
     PseudoClass.match_contains?(tree, html_node, pseudo_class)
   end
 
   # Case insensitive contains
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-icontains"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "fl-icontains", value: value}, tree)
+       when is_binary(value) do
     PseudoClass.match_icontains?(tree, html_node, pseudo_class)
   end
 
@@ -258,8 +260,19 @@ defmodule Floki.Selector do
     PseudoClass.match_root?(html_node, tree)
   end
 
-  defp pseudo_class_match?(html_node, pseudo_class = %{name: "has"}, tree) do
+  defp pseudo_class_match?(html_node, pseudo_class = %{name: "has", value: value}, tree)
+       when is_list(value) do
     PseudoClass.match_has?(tree, html_node, pseudo_class)
+  end
+
+  # Missing or wrong arguments, like in ":not" or ":fl-contains(2)".
+  defp pseudo_class_match?(_html_node, %{name: name, value: value}, _tree)
+       when name in ["not", "has", "fl-contains", "fl-icontains"] do
+    Logger.debug(fn ->
+      "Pseudo-class #{inspect(name)} with argument #{inspect(value)} is invalid. Ignoring."
+    end)
+
+    false
   end
 
   defp pseudo_class_match?(_html_node, %{name: unknown_pseudo_class}, _tree) do

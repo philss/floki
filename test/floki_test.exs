@@ -2046,6 +2046,61 @@ defmodule FlokiTest do
     assert Floki.find(html, "") == []
   end
 
+  # Floki.find/2 - Malformed selectors
+
+  @tag :capture_log
+  test "find with a pseudo-class argument but no pseudo-class" do
+    html = document!(html_body("<ul><li></li><li></li></ul>"))
+
+    assert_find(html, "li>nth-child(2)", [])
+    assert_find(html, "(odd)", [])
+  end
+
+  @tag :capture_log
+  test "find with an attribute operator outside of brackets" do
+    html = document!(html_body("<p>a</p>"))
+
+    assert_find(html, "=", [])
+    assert_find(html, "~=", [])
+  end
+
+  @tag :capture_log
+  test "find with an attribute selector without a name" do
+    html = document!(html_body(~s(<a href="/x"></a>)))
+
+    assert_find(html, "[''", [])
+    assert_find(html, "a['/x']", [])
+  end
+
+  @tag :capture_log
+  test "find with an attribute selector without a value" do
+    html = document!(html_body(~s(<a href="/x"></a>)))
+
+    for operator <- ["=", "~=", "|=", "^=", "$=", "*="] do
+      assert_find(html, "a[href#{operator}]", [])
+      assert_find(html, "a[href#{operator} i]", [])
+    end
+  end
+
+  @tag :capture_log
+  test "find with :not, :has or :fl-contains without arguments" do
+    html = document!(html_body("<p>hi</p><a><b></b></a>"))
+
+    assert_find(html, ":not", [])
+    assert_find(html, "a:has", [])
+    assert_find(html, "p:fl-contains", [])
+    assert_find(html, "p:fl-icontains", [])
+    assert_find(html, "p:fl-contains(2)", [])
+  end
+
+  @tag :capture_log
+  test "find with a combinator inside :not followed by another selector" do
+    html = document!(html_body("<p></p><a></a>"))
+
+    assert_find(html, ":not(>a,b", [])
+    assert_find(html, ":has(>b,p", [])
+  end
+
   # Floki.get_by_id/2
 
   test "get_by_id finds element with special characters" do

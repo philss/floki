@@ -88,28 +88,36 @@ defmodule Floki.Selector.Parser do
     do_parse(t, %{selector | pseudo_classes: pseudo_classes})
   end
 
-  defp do_parse([{:pseudo_class_int, _, pseudo_class_int} | t], selector) do
-    [pseudo_class | pseudo_classes] = selector.pseudo_classes
-
+  # Arguments like "(2)" or "(odd)" belong to the last pseudo-class. Without one,
+  # they are ignored as unexpected tokens.
+  defp do_parse(
+         [{:pseudo_class_int, _, pseudo_class_int} | t],
+         selector = %Selector{pseudo_classes: [pseudo_class | pseudo_classes]}
+       ) do
     do_parse(t, %{
       selector
       | pseudo_classes: [%{pseudo_class | value: pseudo_class_int} | pseudo_classes]
     })
   end
 
-  defp do_parse([{:pseudo_class_even, _} | t], selector) do
-    [pseudo_class | pseudo_classes] = selector.pseudo_classes
+  defp do_parse(
+         [{:pseudo_class_even, _} | t],
+         selector = %Selector{pseudo_classes: [pseudo_class | pseudo_classes]}
+       ) do
     do_parse(t, %{selector | pseudo_classes: [%{pseudo_class | value: "even"} | pseudo_classes]})
   end
 
-  defp do_parse([{:pseudo_class_odd, _} | t], selector) do
-    [pseudo_class | pseudo_classes] = selector.pseudo_classes
+  defp do_parse(
+         [{:pseudo_class_odd, _} | t],
+         selector = %Selector{pseudo_classes: [pseudo_class | pseudo_classes]}
+       ) do
     do_parse(t, %{selector | pseudo_classes: [%{pseudo_class | value: "odd"} | pseudo_classes]})
   end
 
-  defp do_parse([{:pseudo_class_pattern, _, pattern} | t], selector) do
-    [pseudo_class | pseudo_classes] = selector.pseudo_classes
-
+  defp do_parse(
+         [{:pseudo_class_pattern, _, pattern} | t],
+         selector = %Selector{pseudo_classes: [pseudo_class | pseudo_classes]}
+       ) do
     value =
       case Functional.parse(pattern) do
         :invalid -> to_string(pattern)
@@ -119,9 +127,10 @@ defmodule Floki.Selector.Parser do
     do_parse(t, %{selector | pseudo_classes: [%{pseudo_class | value: value} | pseudo_classes]})
   end
 
-  defp do_parse([{:pseudo_class_quoted, _, pattern} | t], selector) do
-    [pseudo_class | pseudo_classes] = selector.pseudo_classes
-
+  defp do_parse(
+         [{:pseudo_class_quoted, _, pattern} | t],
+         selector = %Selector{pseudo_classes: [pseudo_class | pseudo_classes]}
+       ) do
     do_parse(t, %{
       selector
       | pseudo_classes: [%{pseudo_class | value: to_string(pattern)} | pseudo_classes]
@@ -154,6 +163,12 @@ defmodule Floki.Selector.Parser do
 
   defp do_parse([{:unknown, _, unknown} | t], selector) do
     Logger.debug(fn -> "Unknown token #{inspect(unknown)}. Ignoring." end)
+
+    do_parse(t, selector)
+  end
+
+  defp do_parse([unexpected | t], selector) do
+    Logger.debug(fn -> "Unexpected token #{inspect(unexpected)}. Ignoring." end)
 
     do_parse(t, selector)
   end
@@ -291,6 +306,9 @@ defmodule Floki.Selector.Parser do
     {pseudo_with_inner_selector, _} = do_parse([next_token], pseudo_with_inner_selector)
     parse_pseudo_with_inner_selector(t, pseudo_with_inner_selector, pseudo_class)
   end
+
+  # The pseudo-class was already discarded, so keep ignoring its remaining selectors.
+  defp update_pseudo_with_inner_selector(nil, _pseudo_with_inner_selector), do: nil
 
   defp update_pseudo_with_inner_selector(
          pseudo_class,
