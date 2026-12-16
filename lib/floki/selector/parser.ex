@@ -292,6 +292,9 @@ defmodule Floki.Selector.Parser do
     parse_pseudo_with_inner_selector(t, pseudo_with_inner_selector, pseudo_class)
   end
 
+  # The pseudo-class was already ignored because of a previous selector in the list.
+  defp update_pseudo_with_inner_selector(nil, _pseudo_with_inner_selector), do: nil
+
   defp update_pseudo_with_inner_selector(
          pseudo_class,
          pseudo_with_inner_selector = %Selector{combinator: nil}
