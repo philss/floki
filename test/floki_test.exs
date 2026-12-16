@@ -972,6 +972,40 @@ defmodule FlokiTest do
     ])
   end
 
+  test "attribute selectors with a value do not match elements without the attribute" do
+    doc =
+      document!(
+        html_body(~s(<p id="a" x=""></p><p id="b" x="v"></p><p id="c"></p><p id="d" x="-z"></p>))
+      )
+
+    for {selector, ids} <- [
+          {"p[x='']", ["a"]},
+          {"p[x='' i]", ["a"]},
+          {"p[x|='']", ["a", "d"]},
+          {"p[x|='' i]", ["a", "d"]},
+          {"p:not([x='v'])", ["a", "c", "d"]}
+        ] do
+      assert Floki.attribute(Floki.find(doc, selector), "id") == ids, selector
+    end
+  end
+
+  test "attribute selectors ^=, $= and *= with an empty value match nothing" do
+    doc = document!(html_body(~s(<p id="a" x=""></p><p id="b" x="v"></p><p id="c"></p>)))
+
+    for selector <- ["p[x^='']", "p[x$='']", "p[x*='']", "p[x^='' i]", "p[x$='' i]", "p[x*='' i]"] do
+      assert Floki.find(doc, selector) == [], selector
+    end
+  end
+
+  @tag only_parser: Mochiweb
+  test "attribute selectors with a value do not match elements without the attribute in a tree with attributes as maps" do
+    doc =
+      document!(html_body(~s(<p id="a" x=""></p><p id="b"></p>)), attributes_as_maps: true)
+
+    assert Floki.attribute(Floki.find(doc, "p[x='']"), "id") == ["a"]
+    assert Floki.find(doc, "p[x^='']") == []
+  end
+
   # Floki.find/2 - Selector with descendant combinator
 
   test "get elements descending the parent" do

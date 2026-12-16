@@ -51,15 +51,29 @@ defmodule Floki.Selector.AttributeSelector do
     attribute_present?(s.attribute, attributes)
   end
 
-  # Case-insensitive matches
-
-  def match?(attributes, s = %AttributeSelector{match_type: :equal, flag: "i"}) do
-    String.downcase(get_value(s.attribute, attributes)) == String.downcase(s.value)
+  # [a^=""], [a$=""] and [a*=""] represent nothing.
+  def match?(_attributes, %AttributeSelector{match_type: type, value: ""})
+      when type in [:prefix_match, :suffix_match, :substring_match] do
+    false
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :includes, flag: "i"}) do
+  # The other match types need the attribute to be present.
+  def match?(attributes, s = %AttributeSelector{}) do
+    case fetch_value(s.attribute, attributes) do
+      {:ok, value} -> value_match?(value, s)
+      :error -> false
+    end
+  end
+
+  # Case-insensitive matches
+
+  defp value_match?(value, s = %AttributeSelector{match_type: :equal, flag: "i"}) do
+    String.downcase(value) == String.downcase(s.value)
+  end
+
+  defp value_match?(value, s = %AttributeSelector{match_type: :includes, flag: "i"}) do
     selector_value = String.downcase(s.value)
-    attribute_value = String.downcase(get_value(s.attribute, attributes))
+    attribute_value = String.downcase(value)
 
     if String.contains?(attribute_value, selector_value) do
       attribute_value
@@ -71,43 +85,38 @@ defmodule Floki.Selector.AttributeSelector do
     end
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :dash_match, flag: "i"}) do
+  defp value_match?(value, s = %AttributeSelector{match_type: :dash_match, flag: "i"}) do
     selector_value = String.downcase(s.value)
-    value = String.downcase(get_value(s.attribute, attributes))
+    value = String.downcase(value)
 
     value == selector_value || String.starts_with?(value, "#{selector_value}-")
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :prefix_match, flag: "i"}) do
-    s.attribute
-    |> get_value(attributes)
+  defp value_match?(value, s = %AttributeSelector{match_type: :prefix_match, flag: "i"}) do
+    value
     |> String.downcase()
     |> String.starts_with?(String.downcase(s.value))
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :suffix_match, flag: "i"}) do
-    s.attribute
-    |> get_value(attributes)
+  defp value_match?(value, s = %AttributeSelector{match_type: :suffix_match, flag: "i"}) do
+    value
     |> String.downcase()
     |> String.ends_with?(String.downcase(s.value))
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :substring_match, flag: "i"}) do
-    s.attribute
-    |> get_value(attributes)
+  defp value_match?(value, s = %AttributeSelector{match_type: :substring_match, flag: "i"}) do
+    value
     |> String.downcase()
     |> String.contains?(String.downcase(s.value))
   end
 
   # Case-sensitive matches
 
-  def match?(attributes, s = %AttributeSelector{match_type: :equal}) do
-    get_value(s.attribute, attributes) == s.value
+  defp value_match?(value, s = %AttributeSelector{match_type: :equal}) do
+    value == s.value
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :includes, value: value}) do
-    attribute_value = get_value(s.attribute, attributes)
-
+  defp value_match?(attribute_value, %AttributeSelector{match_type: :includes, value: value}) do
     if String.contains?(attribute_value, value) do
       attribute_value
       |> String.split([" ", "\t", "\n"], trim: true)
@@ -117,28 +126,26 @@ defmodule Floki.Selector.AttributeSelector do
     end
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :dash_match}) do
-    value = get_value(s.attribute, attributes)
-
+  defp value_match?(value, s = %AttributeSelector{match_type: :dash_match}) do
     value == s.value || String.starts_with?(value, "#{s.value}-")
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :prefix_match}) do
-    s.attribute |> get_value(attributes) |> String.starts_with?(s.value)
+  defp value_match?(value, s = %AttributeSelector{match_type: :prefix_match}) do
+    String.starts_with?(value, s.value)
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :suffix_match}) do
-    s.attribute |> get_value(attributes) |> String.ends_with?(s.value)
+  defp value_match?(value, s = %AttributeSelector{match_type: :suffix_match}) do
+    String.ends_with?(value, s.value)
   end
 
-  def match?(attributes, s = %AttributeSelector{match_type: :substring_match}) do
-    s.attribute |> get_value(attributes) |> String.contains?(s.value)
+  defp value_match?(value, s = %AttributeSelector{match_type: :substring_match}) do
+    String.contains?(value, s.value)
   end
 
-  defp get_value(attr_name, [{attr_name, value} | _]), do: value
-  defp get_value(attr_name, [_ | rest]), do: get_value(attr_name, rest)
-  defp get_value(attr_name, attrs) when is_map(attrs), do: Map.get(attrs, attr_name, "")
-  defp get_value(_, _), do: ""
+  defp fetch_value(attr_name, [{attr_name, value} | _]), do: {:ok, value}
+  defp fetch_value(attr_name, [_ | rest]), do: fetch_value(attr_name, rest)
+  defp fetch_value(attr_name, attrs) when is_map(attrs), do: Map.fetch(attrs, attr_name)
+  defp fetch_value(_, _), do: :error
 
   defp attribute_present?(name, [{name, _} | _]), do: true
   defp attribute_present?(name, [_ | rest]), do: attribute_present?(name, rest)
