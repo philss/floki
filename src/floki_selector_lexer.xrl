@@ -1,7 +1,9 @@
 Definitions.
 
-ESCAPED = \\[:.]
-IDENTIFIER = [-A-Za-z0-9_]+(({ESCAPED})?[-A-Za-z0-9_]+)*
+HEX = [0-9a-fA-F]
+ESCAPED = \\([^0-9a-fA-F\r\n\f]|{HEX}({HEX}({HEX}({HEX}({HEX}{HEX}?)?)?)?)?(\r\n|[\s\t\r\n\f])?)
+NON_ASCII = [^\x{0}-\x{7F}]
+IDENTIFIER = ([-A-Za-z0-9_]|{NON_ASCII}|{ESCAPED})+
 QUOTED = (\"[^"]*\"|\'[^']*\')
 PARENTESIS = \([^)]*\)
 INT = [0-9]+
@@ -16,12 +18,12 @@ ATTRIBUTE_IDENTIFIER = \s[is]\]
 
 Rules.
 
-{IDENTIFIER}                         : {token, {identifier, TokenLine, TokenChars}}.
+{IDENTIFIER}                         : {token, {identifier, TokenLine, unescape(TokenChars)}}.
 {QUOTED}                             : {token, {quoted, TokenLine, remove_wrapper(TokenChars)}}.
 {ATTRIBUTE_IDENTIFIER}               : {token, {attribute_identifier, TokenLine, TokenChars}}.
 {SYMBOL}                             : {token, {TokenChars, TokenLine}}.
-#{IDENTIFIER}                        : {token, {hash, TokenLine, unescape_inside_id_name(tail(TokenChars))}}.
-\.{IDENTIFIER}                       : {token, {class, TokenLine, unescape_inside_class_name(tail(TokenChars))}}.
+#{IDENTIFIER}                        : {token, {hash, TokenLine, unescape(tail(TokenChars))}}.
+\.{IDENTIFIER}                       : {token, {class, TokenLine, unescape(tail(TokenChars))}}.
 \:{NOT}\(                            : {token, {pseudo_not, TokenLine}}.
 \:{HAS}\(                            : {token, {pseudo_has, TokenLine}}.
 \:{IDENTIFIER}                       : {token, {pseudo, TokenLine, tail(TokenChars)}}.
@@ -47,6 +49,9 @@ Rules.
 
 Erlang code.
 
+-define(IS_HEX(C), ((C >= $0 andalso C =< $9) orelse (C >= $a andalso C =< $f) orelse (C >= $A andalso C =< $F))).
+-define(IS_WHITESPACE(C), (C =:= $\s orelse C =:= $\t orelse C =:= $\r orelse C =:= $\n orelse C =:= $\f)).
+
 remove_wrapper(Chars) ->
   Len = string:len(Chars),
   string:substr(Chars, 2, Len - 2).
@@ -54,8 +59,38 @@ remove_wrapper(Chars) ->
 tail([_|T]) ->
   T.
 
-unescape_inside_class_name(Chars) ->
-  lists:flatten(string:replace(Chars, "\\:", ":", all)).
+% Resolves CSS escapes in an identifier, as described in
+% https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
+%
+% A backslash followed by up to six hex digits is replaced by the code point
+% they encode, and a single whitespace character after the digits is dropped.
+% A backslash followed by any other character is replaced by that character.
+unescape([]) ->
+  [];
+unescape([$\\ | Chars]) ->
+  case take_hex(Chars, 6, []) of
+    {[], [Char | Rest]} ->
+      [Char | unescape(Rest)];
+    {Hex, Rest} ->
+      [hex_to_code_point(Hex) | unescape(skip_whitespace(Rest))]
+  end;
+unescape([Char | Rest]) ->
+  [Char | unescape(Rest)].
 
-unescape_inside_id_name(Chars) ->
-  lists:flatten(string:replace(Chars, "\\.", ".", all)).
+take_hex([Char | Rest], N, Acc) when N > 0, ?IS_HEX(Char) ->
+  take_hex(Rest, N - 1, [Char | Acc]);
+take_hex(Rest, _N, Acc) ->
+  {lists:reverse(Acc), Rest}.
+
+skip_whitespace([$\r, $\n | Rest]) -> Rest;
+skip_whitespace([Char | Rest]) when ?IS_WHITESPACE(Char) -> Rest;
+skip_whitespace(Rest) -> Rest.
+
+% Zero, surrogates and values past the last code point become U+FFFD.
+hex_to_code_point(Hex) ->
+  case list_to_integer(Hex, 16) of
+    0 -> 16#FFFD;
+    CodePoint when CodePoint >= 16#D800, CodePoint =< 16#DFFF -> 16#FFFD;
+    CodePoint when CodePoint > 16#10FFFF -> 16#FFFD;
+    CodePoint -> CodePoint
+  end.

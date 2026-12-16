@@ -52,6 +52,46 @@ defmodule Floki.Selector.TokenizerTest do
            ]
   end
 
+  test "escaped characters in identifiers" do
+    assert Tokenizer.tokenize("#normalize\\/2") == [{:hash, 1, ~c"normalize/2"}]
+    assert Tokenizer.tokenize(".w-1\\/2") == [{:class, 1, ~c"w-1/2"}]
+    assert Tokenizer.tokenize("#a\\:b.c\\.d") == [{:hash, 1, ~c"a:b"}, {:class, 1, ~c"c.d"}]
+    assert Tokenizer.tokenize("a\\\\b") == [{:identifier, 1, ~c"a\\b"}]
+
+    assert Tokenizer.tokenize("[id=normalize\\/2]") == [
+             {~c"[", 1},
+             {:identifier, 1, ~c"id"},
+             {:equal, 1},
+             {:identifier, 1, ~c"normalize/2"},
+             {~c"]", 1}
+           ]
+  end
+
+  test "hex escapes in identifiers" do
+    assert Tokenizer.tokenize("#\\31 23") == [{:hash, 1, ~c"123"}]
+    assert Tokenizer.tokenize(".\\2f") == [{:class, 1, ~c"/"}]
+
+    # Only one whitespace after the hex digits belongs to the escape
+    assert Tokenizer.tokenize("#\\31  p") == [
+             {:hash, 1, ~c"1"},
+             {:space, 1},
+             {:identifier, 1, ~c"p"}
+           ]
+
+    # An escape has at most six hex digits
+    assert Tokenizer.tokenize(".\\0000411") == [{:class, 1, ~c"A1"}]
+
+    # Zero, surrogates and values out of range become U+FFFD
+    assert Tokenizer.tokenize(".\\0") == [{:class, 1, [0xFFFD]}]
+    assert Tokenizer.tokenize(".\\d800") == [{:class, 1, [0xFFFD]}]
+    assert Tokenizer.tokenize(".\\110000") == [{:class, 1, [0xFFFD]}]
+  end
+
+  test "non-ASCII characters in identifiers" do
+    assert Tokenizer.tokenize("#café") == [{:hash, 1, ~c"café"}]
+    assert Tokenizer.tokenize("p.日本語") == [{:identifier, 1, ~c"p"}, {:class, 1, ~c"日本語"}]
+  end
+
   test "an unknown token" do
     assert Tokenizer.tokenize("&") == [
              {:unknown, 1, ~c"&"}
