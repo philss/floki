@@ -1,0 +1,2 @@
+ex_fuzz v1
+{"<a =ref=\"/x\"></a>", "a[href^='/.\xC2\x80"}
