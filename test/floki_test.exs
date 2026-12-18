@@ -1546,6 +1546,27 @@ defmodule FlokiTest do
     ])
   end
 
+  test "fl-contains matches individual text nodes at any depth" do
+    html =
+      document!(
+        html_body([
+          "<div>Some</div>",
+          "<div><span>Some</span></div>",
+          "<div>Other<span><b>Something</b></span></div>",
+          "<div><span>Other</span></div>",
+          "<div><span>some</span></div>",
+          "<div><!--Some--></div>",
+          "<div>So<span>me</span></div>"
+        ])
+      )
+
+    assert_find(html, "div:fl-contains('Some')", [
+      {"div", [], ["Some"]},
+      {"div", [], [{"span", [], ["Some"]}]},
+      {"div", [], ["Other", {"span", [], [{"b", [], ["Something"]}]}]}
+    ])
+  end
+
   test "icontains pseudo-class" do
     doc = document!(html_body(~s(<p>One</p><p>Two</p><div>nothing<b>42</b></div>)))
 
@@ -1554,18 +1575,18 @@ defmodule FlokiTest do
     ])
   end
 
-  test "contains psuedo-class with substring" do
+  test "contains pseudo-class with substring" do
     html =
       document!(
         html_body(~s(<ul><li>A podcast</li><li>Another podcast</li><li>A video</li></ul>))
       )
 
-    expected = [
-      {"li", [], ["A podcast"]},
-      {"li", [], ["Another podcast"]}
-    ]
+    first = {"li", [], ["A podcast"]}
+    second = {"li", [], ["Another podcast"]}
+    ul = {"ul", [], [first, second, {"li", [], ["A video"]}]}
+    body = {"body", [], [ul]}
 
-    assert_find(html, ":fl-contains(' podcast')", expected)
+    assert_find(html, ":fl-contains(' podcast')", [html, body, ul, first, second])
   end
 
   test "checked pseudo-class" do
