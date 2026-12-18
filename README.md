@@ -272,7 +272,7 @@ There are also some selectors based on non-standard specifications. They are:
 
 | Pattern               | Description                                                            |
 | --------------------- | ---------------------------------------------------------------------- |
-| E:fl-contains('foo')  | an E element that contains "foo" inside a text node                    |
+| E:fl-contains('foo')  | an E element with a text node containing "foo" at any descendant depth |
 | E:fl-icontains('foo') | an E element that contains "foo" inside a text node (case insensitive) |
 
 ### Simple selectors

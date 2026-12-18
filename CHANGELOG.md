@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased][unreleased]
 
+### Changed
+
+- `:fl-contains` now searches text nodes at any depth, so ancestor elements
+  can also match the selector.
+
 ## [0.38.5] - 2026-10-29
 
 ### Fixed
