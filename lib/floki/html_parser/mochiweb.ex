@@ -6,6 +6,16 @@ defmodule Floki.HTMLParser.Mochiweb do
   parse faster and in most of the cases it will produce a valid HTML tree.
 
   For alternative, please check the `README.md` file.
+
+  ## Options
+
+  Pass these with the `:parser_args` option, for example
+  `Floki.parse_document(html, parser_args: [keep_whitespace_text: true])`.
+
+    * `:keep_whitespace_text` - Keep text nodes that hold only whitespace, such
+      as the space in `<b>a</b> <i>b</i>`. By default they are dropped, so
+      `Floki.text/1` returns `"ab"` for that example instead of `"a b"`.
+      Defaults to `false`.
   """
 
   @behaviour Floki.HTMLParser

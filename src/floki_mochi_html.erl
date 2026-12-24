@@ -278,8 +278,13 @@ tree([T = {comment, _Comment} | Rest], S, Names, Opts) ->
     tree(Rest, append_stack_child(T, S), Names, Opts);
 tree(L = [{data, _Data, _Whitespace} | _], S, Names, Opts) ->
     case tree_data(L, true, []) of
-        {_, true, Rest} ->
-            tree(Rest, S, Names, Opts);
+        {Data, true, Rest} ->
+            case lists:keyfind(keep_whitespace_text, 1, Opts) of
+                {keep_whitespace_text, true} ->
+                    tree(Rest, append_stack_child(Data, S), Names, Opts);
+                _ ->
+                    tree(Rest, S, Names, Opts)
+            end;
         {Data, false, Rest} ->
             tree(Rest, append_stack_child(Data, S), Names, Opts)
     end;
