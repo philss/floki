@@ -28,35 +28,91 @@ defmodule Floki.Selector.PseudoClass do
     end
   end
 
+  @doc false
+  # Name of the pseudo-class that has the positions needed to match the given
+  # one, or `nil` if it doesn't depend on the position among siblings.
+  def position_name("first-child"), do: "nth-child"
+  def position_name("last-child"), do: "nth-last-child"
+  def position_name("first-of-type"), do: "nth-of-type"
+  def position_name("last-of-type"), do: "nth-last-of-type"
+
+  def position_name(name)
+      when name in ["nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type"],
+      do: name
+
+  def position_name(_name), do: nil
+
+  @doc false
+  # Calculates the positions of all nodes with many siblings at once. Doing it
+  # for each node when matching would go through its siblings every time.
+  def sibling_positions(tree, name) do
+    children_ids = for {_id, %HTMLNode{children_nodes_ids: ids}} <- tree.nodes, do: ids
+
+    [tree.root_nodes_ids | children_ids]
+    |> Enum.filter(&many_siblings?/1)
+    |> Enum.reduce([], &add_positions(name, &1, tree.nodes, &2))
+    |> Map.new()
+  end
+
+  # For short lists it is faster to go through the siblings when matching.
+  defp many_siblings?(ids), do: Enum.drop(ids, 16) != []
+
+  # The ids of siblings are stored from last to first.
+  defp add_positions("nth-child", ids, nodes, acc),
+    do: child_positions(Enum.reverse(ids), nodes, 1, acc)
+
+  defp add_positions("nth-last-child", ids, nodes, acc),
+    do: child_positions(ids, nodes, 1, acc)
+
+  defp add_positions("nth-of-type", ids, nodes, acc),
+    do: type_positions(Enum.reverse(ids), nodes, %{}, acc)
+
+  defp add_positions("nth-last-of-type", ids, nodes, acc),
+    do: type_positions(ids, nodes, %{}, acc)
+
+  defp child_positions([], _nodes, _position, acc), do: acc
+
+  defp child_positions([id | rest], nodes, position, acc) do
+    case nodes do
+      %{^id => %HTMLNode{}} -> child_positions(rest, nodes, position + 1, [{id, position} | acc])
+      _ -> child_positions(rest, nodes, position, acc)
+    end
+  end
+
+  defp type_positions([], _nodes, _counts, acc), do: acc
+
+  defp type_positions([id | rest], nodes, counts, acc) do
+    case nodes do
+      %{^id => %HTMLNode{type: type}} ->
+        position = Map.get(counts, type, 0) + 1
+        type_positions(rest, nodes, Map.put(counts, type, position), [{id, position} | acc])
+
+      _ ->
+        type_positions(rest, nodes, counts, acc)
+    end
+  end
+
   def match_nth_child?(tree, html_node, %__MODULE__{value: value}) do
     tree
-    |> pseudo_nodes(html_node)
-    |> Enum.reverse()
-    |> node_position(html_node)
+    |> node_position(html_node, "nth-child")
     |> match_position?(value, "nth-child")
   end
 
   def match_nth_of_type?(tree, html_node, %__MODULE__{value: value}) do
     tree
-    |> pseudo_nodes(html_node)
-    |> filter_nodes_by_type(tree.nodes, html_node.type)
-    |> Enum.reverse()
-    |> node_position(html_node)
+    |> node_position(html_node, "nth-of-type")
     |> match_position?(value, "nth-of-type")
   end
 
   def match_nth_last_child?(tree, html_node, %__MODULE__{value: value}) do
     tree
-    |> pseudo_nodes(html_node)
-    |> node_position(html_node)
+    |> node_position(html_node, "nth-last-child")
     |> match_position?(value, "nth-last-child")
   end
 
   def match_nth_last_of_type?(tree, html_node, %__MODULE__{value: value}) do
     tree
-    |> pseudo_nodes(html_node)
-    |> filter_nodes_by_type(tree.nodes, html_node.type)
-    |> node_position(html_node)
+    |> node_position(html_node, "nth-last-of-type")
     |> match_position?(value, "nth-last-of-type")
   end
 
@@ -167,38 +223,24 @@ defmodule Floki.Selector.PseudoClass do
     end)
   end
 
-  defp node_position(ids, %HTMLNode{node_id: node_id}) do
-    position = Enum.find_index(ids, fn id -> id == node_id end)
-    position + 1
+  defp node_position(tree, %HTMLNode{node_id: node_id} = html_node, name) do
+    case tree.sibling_positions do
+      %{^name => %{^node_id => position}} -> position
+      _ -> count_position(tree, html_node, name)
+    end
   end
 
-  defp pseudo_nodes(tree, %HTMLNode{parent_node_id: nil}) do
-    tree.root_nodes_ids
-    |> filter_only_html_nodes(tree.nodes)
+  defp count_position(tree, %HTMLNode{node_id: node_id} = html_node, name) do
+    {^node_id, position} =
+      name
+      |> add_positions(sibling_ids(tree, html_node), tree.nodes, [])
+      |> List.keyfind(node_id, 0)
+
+    position
   end
 
-  defp pseudo_nodes(tree, %HTMLNode{parent_node_id: parent_node_id}) do
-    parent_node = Map.fetch!(tree.nodes, parent_node_id)
+  defp sibling_ids(tree, %HTMLNode{parent_node_id: nil}), do: tree.root_nodes_ids
 
-    parent_node.children_nodes_ids
-    |> filter_only_html_nodes(tree.nodes)
-  end
-
-  defp filter_only_html_nodes(ids, nodes) do
-    Enum.filter(ids, fn id ->
-      case nodes do
-        %{^id => %HTMLNode{}} -> true
-        _ -> false
-      end
-    end)
-  end
-
-  defp filter_nodes_by_type(ids, nodes, type) do
-    Enum.filter(ids, fn id ->
-      case nodes do
-        %{^id => %HTMLNode{type: ^type}} -> true
-        _ -> false
-      end
-    end)
-  end
+  defp sibling_ids(tree, %HTMLNode{parent_node_id: parent_node_id}),
+    do: Map.fetch!(tree.nodes, parent_node_id).children_nodes_ids
 end
