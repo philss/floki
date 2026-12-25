@@ -43,16 +43,19 @@ defmodule Floki.Selector.PseudoClass do
   def position_name(_name), do: nil
 
   @doc false
-  # Calculates the positions of all nodes at once. Doing it for each node when
-  # matching would go through its siblings every time.
+  # Calculates the positions of all nodes with many siblings at once. Doing it
+  # for each node when matching would go through its siblings every time.
   def sibling_positions(tree, name) do
-    children_ids =
-      for {_id, %HTMLNode{children_nodes_ids: [_ | _] = ids}} <- tree.nodes, do: ids
+    children_ids = for {_id, %HTMLNode{children_nodes_ids: ids}} <- tree.nodes, do: ids
 
     [tree.root_nodes_ids | children_ids]
+    |> Enum.filter(&many_siblings?/1)
     |> Enum.reduce([], &add_positions(name, &1, tree.nodes, &2))
     |> Map.new()
   end
+
+  # For short lists it is faster to go through the siblings when matching.
+  defp many_siblings?(ids), do: Enum.drop(ids, 16) != []
 
   # The ids of siblings are stored from last to first.
   defp add_positions("nth-child", ids, nodes, acc),
@@ -220,7 +223,24 @@ defmodule Floki.Selector.PseudoClass do
     end)
   end
 
-  defp node_position(tree, %HTMLNode{node_id: node_id}, name) do
-    tree.sibling_positions |> Map.fetch!(name) |> Map.fetch!(node_id)
+  defp node_position(tree, %HTMLNode{node_id: node_id} = html_node, name) do
+    case tree.sibling_positions do
+      %{^name => %{^node_id => position}} -> position
+      _ -> count_position(tree, html_node, name)
+    end
   end
+
+  defp count_position(tree, %HTMLNode{node_id: node_id} = html_node, name) do
+    {^node_id, position} =
+      name
+      |> add_positions(sibling_ids(tree, html_node), tree.nodes, [])
+      |> List.keyfind(node_id, 0)
+
+    position
+  end
+
+  defp sibling_ids(tree, %HTMLNode{parent_node_id: nil}), do: tree.root_nodes_ids
+
+  defp sibling_ids(tree, %HTMLNode{parent_node_id: parent_node_id}),
+    do: Map.fetch!(tree.nodes, parent_node_id).children_nodes_ids
 end

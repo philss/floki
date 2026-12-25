@@ -1274,6 +1274,27 @@ defmodule FlokiTest do
     assert ids.("li:first-child, li:last-child") == ["a", "c"]
   end
 
+  test "get elements by position pseudo-classes among few and many siblings" do
+    for count <- [6, 60] do
+      siblings =
+        for i <- 1..count do
+          type = if rem(i, 3) == 0, do: "b", else: "a"
+          ["text", {:comment, "comment"}, {type, [{"id", "#{i}"}], []}]
+        end
+
+      siblings = Enum.concat(siblings)
+
+      for tree <- [siblings, [{"div", [], siblings}]] do
+        ids = fn selector -> tree |> Floki.find(selector) |> Floki.attribute("id") end
+
+        assert ids.("b:nth-child(6)") == ["6"]
+        assert ids.("a:nth-last-child(2)") == ["#{count - 1}"]
+        assert ids.("a:nth-of-type(3)") == ["4"]
+        assert ids.("b:nth-last-of-type(2)") == ["#{count - 3}"]
+      end
+    end
+  end
+
   test "get elements by nth-last-child pseudo-class" do
     html = """
     <html>
