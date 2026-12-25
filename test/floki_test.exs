@@ -1257,6 +1257,23 @@ defmodule FlokiTest do
     assert_find(tree, "p:first-child", [{"p", [], ["A"]}])
   end
 
+  test "get elements by position pseudo-classes nested in other selectors" do
+    html =
+      document!("""
+      <html><body><ul>
+        <li id="a"><b>1</b><i>2</i></li><li id="b"><i>3</i><b>4</b></li><li id="c"></li>
+      </ul></body></html>
+      """)
+
+    ids = fn selector -> html |> Floki.find(selector) |> Floki.attribute("id") end
+
+    assert ids.("li:has(b:first-child)") == ["a"]
+    assert ids.("li:has(b:last-child)") == ["b"]
+    assert ids.("li:first-child + li:nth-of-type(2)") == ["b"]
+    assert ids.("li:not(:first-child):not(:last-of-type)") == ["b"]
+    assert ids.("li:first-child, li:last-child") == ["a", "c"]
+  end
+
   test "get elements by nth-last-child pseudo-class" do
     html = """
     <html>

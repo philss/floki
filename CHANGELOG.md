@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- Fix quadratic-time matching of the pseudo-classes that depend on the position
+  among siblings, like `:nth-child` and `:first-of-type`. The position is now
+  calculated once per search for all nodes, instead of going through all the
+  siblings of each candidate node.
+
 ## [0.38.5] - 2026-10-29
 
 ### Fixed
