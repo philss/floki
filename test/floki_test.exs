@@ -183,6 +183,60 @@ defmodule FlokiTest do
       Enum.each(@plain_text_tags, validate_html)
     end
 
+    @tag only_parser: Mochiweb
+    test "drops whitespace-only text nodes by default" do
+      html = "<p><span>5</span> <span>=</span>\n<span>5</span></p>"
+
+      assert Floki.parse_fragment!(html) == [
+               {"p", [], [{"span", [], ["5"]}, {"span", [], ["="]}, {"span", [], ["5"]}]}
+             ]
+    end
+
+    @tag only_parser: Mochiweb
+    test "keeps whitespace-only text nodes with the keep_whitespace_text parser arg" do
+      html = "<p><span>5</span> <span>=</span>\n<span>5</span></p>"
+
+      parsed = Floki.parse_fragment!(html, parser_args: [keep_whitespace_text: true])
+
+      assert parsed == [
+               {"p", [],
+                [{"span", [], ["5"]}, " ", {"span", [], ["="]}, "\n", {"span", [], ["5"]}]}
+             ]
+
+      assert Floki.text(parsed) == "5 =\n5"
+      assert Floki.raw_html(parsed) == html
+    end
+
+    @tag only_parser: Mochiweb
+    test "keep_whitespace_text keeps whitespace in a document and with attributes as maps" do
+      html = "<html><body><pre>\n</pre> <b class=\"x\">a</b>\t<i>b</i></body></html>"
+
+      assert Floki.parse_document!(html,
+               attributes_as_maps: true,
+               parser_args: [keep_whitespace_text: true]
+             ) == [
+               {"html", %{},
+                [
+                  {"body", %{},
+                   [
+                     {"pre", %{}, ["\n"]},
+                     " ",
+                     {"b", %{"class" => "x"}, ["a"]},
+                     "\t",
+                     {"i", %{}, ["b"]}
+                   ]}
+                ]}
+             ]
+    end
+
+    @tag only_parser: Mochiweb
+    test "keep_whitespace_text set to false keeps the default" do
+      html = "<p><b>a</b> <i>b</i></p>"
+
+      assert Floki.parse_fragment!(html, parser_args: [keep_whitespace_text: false]) ==
+               Floki.parse_fragment!(html)
+    end
+
     @tag only_parser: FastHtml
     test "parses all elements as strings by default" do
       html = html_body(~s(<div><p>Content</p><custom>Custom</custom></div>))
