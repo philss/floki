@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased][unreleased]
 
+### Added
+
+- Add the `:keep_whitespace_text` parser arg to the built-in "mochiweb" parser.
+  With `parser_args: [keep_whitespace_text: true]` the parser keeps text nodes
+  that hold only whitespace, such as the space between two inline elements,
+  instead of dropping them. The default is unchanged.
+
 ### Fixed
 
 - Fix quadratic-time matching of the pseudo-classes that depend on the position
