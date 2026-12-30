@@ -9,12 +9,14 @@ defmodule Floki.HTMLTree do
   alias Floki.HTMLTree
   alias Floki.HTMLTree.{HTMLNode, Text, Comment, IDSeeder}
 
-  defstruct nodes: %{}, root_nodes_ids: [], node_ids: []
+  # `sibling_positions` is only filled by `Floki.Finder` during a search.
+  defstruct nodes: %{}, root_nodes_ids: [], node_ids: [], sibling_positions: %{}
 
   @type t :: %__MODULE__{
           nodes: %{optional(pos_integer()) => HTMLNode.t() | Text.t() | Comment.t()},
           root_nodes_ids: [pos_integer()],
-          node_ids: [pos_integer()]
+          node_ids: [pos_integer()],
+          sibling_positions: %{optional(String.t()) => %{pos_integer() => pos_integer()}}
         }
 
   def build({:comment, comment}) do

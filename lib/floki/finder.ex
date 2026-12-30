@@ -75,10 +75,35 @@ defmodule Floki.Finder do
   end
 
   def find(%HTMLTree{} = tree, selectors) when is_list(selectors) do
+    tree = put_sibling_positions(tree, selectors)
+
     Enum.flat_map(selectors, fn s -> traverse_html_tree(tree.node_ids, s, tree, []) end)
     |> Enum.uniq_by(& &1.node_id)
     |> Enum.sort_by(& &1.node_id)
   end
+
+  defp put_sibling_positions(tree, selectors) do
+    positions =
+      for name <- selectors |> position_names() |> Enum.uniq(), into: %{} do
+        {name, PseudoClass.sibling_positions(tree, name)}
+      end
+
+    %{tree | sibling_positions: positions}
+  end
+
+  # names of the positions used by the selectors, including the nested ones
+  defp position_names(selectors) when is_list(selectors),
+    do: Enum.flat_map(selectors, &position_names/1)
+
+  defp position_names(%Selector{pseudo_classes: pseudo_classes, combinator: combinator}),
+    do: position_names(pseudo_classes) ++ position_names(combinator)
+
+  defp position_names(%Selector.Combinator{selector: selector}), do: position_names(selector)
+
+  defp position_names(%PseudoClass{name: name, value: value}),
+    do: List.wrap(PseudoClass.position_name(name)) ++ position_names(value)
+
+  defp position_names(_), do: []
 
   # some selectors can be applied with the raw html tree tuples instead of
   # using an intermediate HTMLTree:
