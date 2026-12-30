@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   that hold only whitespace, such as the space between two inline elements,
   instead of dropping them. The default is unchanged.
 
+### Changed
+
+- `:fl-contains` now searches text nodes at any depth, so ancestor elements
+  can also match the selector.
+
 ## [0.38.5] - 2026-10-29
 
 ### Fixed

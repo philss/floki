@@ -61,15 +61,17 @@ defmodule Floki.Selector.PseudoClass do
   end
 
   def match_contains?(tree, html_node, %__MODULE__{value: value}) do
-    res =
-      Enum.find(html_node.children_nodes_ids, fn id ->
-        case Map.get(tree.nodes, id) do
-          %Text{content: content} -> content =~ value
-          _ -> false
-        end
-      end)
+    contains_text?(tree, html_node, value)
+  end
 
-    res != nil
+  defp contains_text?(tree, html_node, value) do
+    Enum.any?(html_node.children_nodes_ids, fn id ->
+      case Map.get(tree.nodes, id) do
+        %Text{content: content} -> content =~ value
+        %HTMLNode{} = child -> contains_text?(tree, child, value)
+        _ -> false
+      end
+    end)
   end
 
   # Case insensitive contains
