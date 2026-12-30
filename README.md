@@ -257,7 +257,7 @@ Here you find all the [CSS selectors](https://www.w3.org/TR/selectors/#selectors
 | E:checked             | An E element (checkbox, radio, or option) that is checked                                                                 |
 | E:disabled            | An E element (button, input, select, textarea, or option) that is disabled                                                |
 | E.warning             | an E element whose class is "warning"                                                                                     |
-| E#myid                | an E element with ID equal to "myid" (for ids containing periods, use `#my\\.id` or `[id="my.id"]`)                       |
+| E#myid                | an E element with ID equal to "myid"                                                                                      |
 | E:not(s)              | an E element that does not match simple selector s                                                                        |
 | E:has(s)              | an E element that has a child element that matches simple selector s                                                      |
 | E:has(s1, s2)         | an E element that has a child element matching simple selector s1 OR s2                                                   |
@@ -275,9 +275,23 @@ There are also some selectors based on non-standard specifications. They are:
 | E:fl-contains('foo')  | an E element that contains "foo" inside a text node                    |
 | E:fl-icontains('foo') | an E element that contains "foo" inside a text node (case insensitive) |
 
+### Escape class names and IDs
+
+To escape IDs or class names, use a double backslash: `\\.` for a `.`. Eg: `#my\\.id` will be parsed as `#my.id`.
+A backslash followed by any other character is replaced by that character.
+
+It is possible to use hex escapes in identifiers too: `.#\\31` becomes `#1`.
+A backslash followed by up to six hex digits is replaced by the code point
+they encode, and a single whitespace character after the digits is dropped.
+So `#\\31 23` becomes `#123`. The space here ends the hex and is ignored.
+But in `#\\31  p` we have two spaces, so the selector becames `#1 p`.
+
+UTF8 is now supported without escaping in selectors: `#café` and `p.日本語` are examples of that.
+
 ### Simple selectors
 
-The pseudo-selectors `:has` and `:not` currently only support simple selectors. Simple selectors are all of the selectors except those that take another selector as an argument, so anything except `:not`, `:has`, `>`, `+` and `~`.
+The pseudo-selectors `:has` and `:not` currently only support simple selectors.
+Simple selectors are all of the selectors except those that take another selector as an argument, so anything except `:not`, `:has`, `>`, `+` and `~`.
 
 ## Suppressing log messages
 
