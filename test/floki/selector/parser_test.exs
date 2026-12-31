@@ -311,6 +311,20 @@ defmodule Floki.Selector.ParserTest do
              "module=Floki.Selector.Parser  Only simple selectors are allowed in :not() pseudo-class. Ignoring."
   end
 
+  test "not pseudo-class - ignore combinators inside a selector list" do
+    capture_log(fn ->
+      assert Parser.parse(":not(>a,b") == [%Selector{pseudo_classes: []}]
+
+      assert Parser.parse("a.foo:not(.bar > .baz, .bin)") == [
+               %Selector{
+                 type: "a",
+                 classes: ["foo"],
+                 pseudo_classes: []
+               }
+             ]
+    end)
+  end
+
   test "not pseudo-class - with attribute selector" do
     assert Parser.parse("a.foo:not([style*=crazy])") == [
              %Selector{
